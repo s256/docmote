@@ -1,0 +1,59 @@
+name: Release AppImage
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer
+        run: npm run build
+
+      - name: Package AppImage
+        run: npx electron-builder --linux --publish never
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          shopt -s nullglob
+          appimages=(release/*.AppImage)
+          if [ "${#appimages[@]}" -eq 0 ]; then
+            echo "No AppImage found in release/" >&2
+            exit 1
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag exists; replacing AppImage asset"
+            gh release upload "$tag" "${appimages[@]}" --clobber
+          else
+            echo "Creating release $tag"
+            gh release create "$tag" "${appimages[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "Docmote ${tag}" \
+              --notes "Linux AppImage build of Docmote ${version}."
+          fi

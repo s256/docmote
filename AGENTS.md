@@ -18,10 +18,11 @@ Electron desktop wrapper that loads a self-hosted Docmost instance in a native w
 
 ## Running and verifying
 
-- There are no tests, linter or CI. Verify changes by running the app.
+- There are no tests or linter, and CI only builds and publishes releases (below). Verify changes by running the app.
 - Run `npm run build` before `npm start`. With no saved URL, Electron loads `dist/index.html`, which only exists after a build.
 - `npm run dev` serves the setup screen in a plain browser, where `window.docmoteAPI` is undefined. Use it for layout only, and use `npm run build && npm start` to test the Connect flow.
-- Run `npm run build` before `npm run dist`. electron-builder packages the existing `dist/` and does not build.
+- Run `npm run build` before `npm run dist`. electron-builder packages the existing `dist/` and does not build. Its output (AppImage, `linux-unpacked/`) goes to `release/`, kept separate from Vite's `dist/`.
+- `.github/workflows/release.yml` builds the AppImage on every push to `main` and publishes it to the GitHub Release `v<package.json version>`: it creates the release if missing, otherwise replaces the AppImage asset. Bump `version` to get a new release.
 - To get the setup screen back, delete `docmote-settings.json` from Electron's userData folder (`~/.config/Docmote/` on Linux; named after `productName`).
 
 ## Conventions that differ from defaults
